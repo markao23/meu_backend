@@ -1,0 +1,42 @@
+
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: phoenix_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: phoenix_dev
+    ports:
+      - "5432:5432" # Expõe a porta do DB para o seu computador (opcional)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Persiste os dados do banco
+
+  # Serviço do Backend Phoenix
+  backend:
+    build:
+      context: ./backend-phoenix # Diz onde encontrar o Dockerfile do backend
+    container_name: phoenix_backend
+    ports:
+      - "4000:4000"
+    environment:
+      FRONTEND_URL: http://localhost:3000
+      DATABASE_URL: ecto://postgres:password@db:5432/phoenix_dev
+      SECRET_KEY_BASE: kMdYB+/r+fQjSkltBWIojryIoayv09VAVjlY5EaL4Qxr+hc/UbE3jGmoEBanbfFJ
+    depends_on:
+      - db
+
+  # Serviço do Frontend Nuxt
+  frontend:
+    build:
+      context: ./frontend-nuxt # Diz onde encontrar o Dockerfile do frontend
+    container_name: nuxt_frontend
+    ports:
+      - "3000:3000" # Mapeia a porta 3000 do container para a 3000 do seu PC
+    environment:
+      NUXT_PUBLIC_API_URL: http://backend:4000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
